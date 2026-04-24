@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RSN Models — Recreaciones de Vehículos a Escala</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --red: #E8001D;
+      --red-dark: #B8001A;
+      --red-glow: rgba(232,0,29,0.35);
+      --carbon:   #0c0c0c;
+      --carbon-2: #111111;
+      --carbon-3: #181818;
+      --carbon-4: #222222;
+      --white:    #FFFFFF;
+      --gray:     #777777;
+      --gray-lt:  #b0b0b0;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+
+    body {
+      font-family:'Inter',sans-serif;
+      background:var(--carbon);
+      color:var(--white);
+      overflow-x:hidden;
+    }
+
+    /* ── scrollbar ── */
+    ::-webkit-scrollbar { width:5px; }
+    ::-webkit-scrollbar-track { background:var(--carbon-2); }
+    ::-webkit-scrollbar-thumb { background:var(--red); border-radius:3px; }
+
+    /* ══ NAV ══════════════════════════════════════════════════════ */
+    nav {
+      position:fixed; top:0; width:100%; z-index:1000;
+      padding:14px 48px;
+      display:flex; align-items:center; justify-content:space-between;
+      transition:background .3s,backdrop-filter .3s,border .3s;
+    }
+    nav.scrolled {
+      background:rgba(12,12,12,.92);
+      backdrop-filter:blur(14px);
+      border-bottom:1px solid rgba(232,0,29,.2);
+    }
+    .nav-logo img { height:160px; object-fit:contain; mix-blend-mode:screen; }
+    .nav-links { display:flex; gap:32px; list-style:none; }
+    .nav-links a {
+      color:var(--gray-lt);
+      text-decoration:none;
+      font-family:'Rajdhani',sans-serif;
+      font-weight:600; font-size:13px;
+      letter-spacing:1.8px; text-transform:uppercase;
+      transition:color .2s;
+    }
+    .nav-links a:hover { color:var(--red); }
+    .nav-cta {
+      background:var(--red); color:#fff;
+      padding:9px 22px; border-radius:4px;
+      text-decoration:none;
+      font-family:'Rajdhani',sans-serif;
+      font-weight:700; font-size:12px;
+      letter-spacing:1.8px; text-transform:uppercase;
+      transition:background .2s,transform .2s;
+    }
+    .nav-cta:hover { background:var(--red-dark); transform:translateY(-1px); }
+
+    /* ══ HERO ══════════════════════════════════════════════════════ */
+    .hero {
+      min-height:100vh;
+      display:flex; align-items:center; justify-content:center;
+      position:relative; overflow:hidden;
+      padding:110px 48px 80px;
+    }
+    /* carbon-fiber texture */
+    .hero::before {
+      content:''; position:absolute; inset:0;
+      background-image:
+        repeating-linear-gradient(45deg,transparent,transparent 2px,rgba(255,255,255,.018) 2px,rgba(255,255,255,.018) 4px),
+        repeating-linear-gradient(-45deg,transparent,transparent 2px,rgba(255,255,255,.018) 2px,rgba(255,255,255,.018) 4px);
+    }
+    /* red ambient glow */
+    .hero-glow {
+      position:absolute; top:-15%; left:-8%;
+      width:65%; height:75%;
+      background:radial-gradient(ellipse,rgba(232,0,29,.13) 0%,transparent 68%);
+      pointer-events:none;
+    }
+
+    .hero-inner {
+      position:relative; z-index:1;
+      display:flex; align-items:center; gap:72px;
+      max-width:1240px; width:100%;
+    }
+
+    /* ── IG Card ── */
+    .ig-card {
+      width:348px; flex-shrink:0;
+      background:linear-gradient(150deg,#1d1d1d,#131313);
+      border:1px solid rgba(232,0,29,.22);
+      border-radius:20px; padding:28px;
+      box-shadow:0 0 80px rgba(232,0,29,.07),0 24px 64px rgba(0,0,0,.55);
+      position:relative;
+    }
+    /* gradient border glow */
+    .ig-card::before {
+      content:''; position:absolute;
+      inset:-1px; border-radius:20px; z-index:-1;
+      background:linear-gradient(130deg,rgba(232,0,29,.45),transparent 45%,transparent 55%,rgba(232,0,29,.2));
+    }
+
+    .ig-card-top { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+
+    /* animated profile ring */
+    .profile-ring {
+      width:76px; height:76px; border-radius:50%;
+      padding:3px; flex-shrink:0;
+      background:linear-gradient(45deg,#E8001D,#FF6030,#FFB900,#E8001D);
+      background-size:300% 300%;
+      animation:ringMove 3s ease infinite;
+    }
+    @keyframes ringMove {
+      0%   { background-position:0% 50%; }
+      50%  { background-position:100% 50%; }
+      100% { background-position:0% 50%; }
+    }
+    .profile-ring img {
+      width:100%; height:100%; border-radius:50%;
+      object-fit:cover; display:block;
+      border:2.5px solid #181818;
+    }
+
+    .ig-name-wrap { flex:1; }
+    .ig-name {
+      font-family:'Rajdhani',sans-serif;
+      font-weight:700; font-size:17px;
+      display:flex; align-items:center; gap:6px;
+      margin-bottom:2px;
+    }
+    .ig-badge {
+      width:19px; height:19px;
+      background:linear-gradient(135deg,#1877F2,#0a5fce);
+      border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      box-shadow:0 2px 8px rgba(24,119,242,.45);
+      flex-shrink:0;
+    }
+    .ig-badge svg { width:11px; height:11px; }
+    .ig-handle {
+      font-size:12px; color:var(--gray);
+      text-decoration:none; transition:color .2s;
+    }
+    .ig-handle:hover { color:var(--red); }
+
+    .ig-stats {
+      display:flex;
+      background:rgba(255,255,255,.04);
+      border-radius:10px; overflow:hidden;
+      margin-bottom:14px;
+    }
+    .ig-stat {
+      flex:1; text-align:center; padding:11px 6px;
+      border-right:1px solid rgba(255,255,255,.06);
+    }
+    .ig-stat:last-child { border-right:none; }
+    .ig-stat-n {
+      font-family:'Rajdhani',sans-serif;
+      font-weight:700; font-size:17px; color:#fff;
+      display:block;
+    }
+    .ig-stat-l { font-size:9.5px; color:var(--gray); text-transform:uppercase; letter-spacing:.5px; }
+
+    .ig-bio {
+      font-size:12.5px; line-height:1.65;
+      color:var(--gray-lt);
+      padding:10px 12px; margin-bottom:14px;
+      background:rgba(255,255,255,.03);
+      border-radius:8px;
+      border-left:2px solid var(--red);
+    }
+
+    .ig-actions { display:flex; gap:8px; margin-bottom:14px; }
+    .ig-btn {
+      flex:1; padding:9px;
+      border-radius:8px; text-align:center;
+      font-family:'Rajdhani',sans-serif;
+      font-weight:600; font-size:12px;
+      letter-spacing:.5px;
+      text-decoration:none; cursor:pointer;
+      transition:all .2s;
+    }
+    .ig-btn-fill { background:var(--red); color:#fff; }
+    .ig-btn-fill:hover { background:var(--red-dark); }
+    .ig-btn-ghost {
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.1);
+      color:#fff;
+    }
+    .ig-btn-ghost:hover { background:rgba(255,255,255,.13); }
+
+    .ig-mini-grid {
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:3px; border-radius:8px; overflow:hidden;
+    }
+    .ig-mini-grid img {
+      width:100%; aspect-ratio:1;
+      object-fit:cover; display:block;
+      transition:transform .35s;
+    }
+    .ig-mini-grid img:hover { transform:scale(1.07); }
+
+    /* ── Hero Text ── */
+    .hero-text { flex:1; }
+
+    .eyebrow {
+      display:flex; align-items:center; gap:12px;
+      margin-bottom:18px;
+    }
+    .eyebrow-line { width:36px; height:2px; background:var(--red); }
+    .eyebrow span {
+      font-family:'Rajdhani',sans-serif;
+      font-weight:600; font-size:12px;
+      letter-spacing:3.5px; text-transform:uppercase;
+      color:var(--red);
+    }
+
+    .hero-title {
+      font-family:'Bebas Neue',sans-serif;
+      font-size:clamp(54px,6.5vw,90px);
+      line-height:.93;
+      color:#fff;
+      margin-bottom:22px;
+      text-shadow:0 0 70px rgba(232,0,29,.18);
+    }
+    .hero-title em { color:var(--red); font-style:normal; display:block; }
+
+    .hero-desc {
+      font-size:16px; line-height:1.75;
+      color:var(--gray-lt);
+      max-width:490px;
+      margin-bottom:32px;
+    }
+
+    .hero-stat-pill {
+      display:inline-flex; align-items:center; gap:16px;
+      padding:18px 24px;
+      background:rgba(232,0,29,.09);
+      border:1px solid rgba(232,0,29,.22);
+      border-radius:12px;
+      margin-bottom:32px;
+    }
+    .pill-num {
+      font-family:'Bebas Neue',sans-serif;
+      font-size:48px; color:var(--red); line-height:1;
+    }
+    .pill-label { font-size:13.5px; color:var(--gray-lt); line-height:1.45; }
+    .pill-label strong { display:block; color:#fff; font-size:15px; }
+
+    .hero-ctas { display:flex; gap:14px; flex-wrap:wrap; }
+    .btn-red {
+      background:var(--red); color:#fff;
+      padding:14px 30px; border-radius:5px;
+      text-decoration:none;
+      font-family:'Rajdhani',sans-serif;
+      font-weight:700; font-size:14px;
+      letter-spacing:1.5px; text-transform:uppercase;
+      box-shadow:0 4px 22px rgba(232,0,29,.32);
+      transition:all .25s;
+    }
+    .btn-red:hover { background:var(--red-dark); transform:translateY(-2px); box-shadow:0 8px 32px rgba(232,0,29,.42); }
+    .btn-ghost {
+      color:#fff; padding:14px 30px; border-radius:5px;
+      text-decoration:none;
+      font-family:'Rajdhani',sans-serif;
+      font-weight:700; font-size:14px;
+      letter-spacing:1.5px; text-transform:uppercase;
+      border:1.5px solid rgba(255,255,255,.18);
+      transition:all .25s;
+    }
+    .btn-ghost:hover { border-color:var(--red); color:var(--red); transform:translateY(-2px); }
+
+    /* ══ SECTION BASE ══════════════════════════════════════════════ */
+    section { padding:100px 48px; }
+    .container { max-width:1240px; margin:0 auto; }
+
+    .s-label { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+    .s-label-line { width:30px; height:2px; background:var(--red); }
+    .s-label span {
+      font-family:'Rajdhani',sans-serif; font-weight:600;
+      font-size:11.5px; letter-spacing:3.5px;
+      text-transform:uppercase; color:var(--red);
+    }
+    .s-title {
+      font-family:'Bebas Neue',sans-serif;
+      font-size:clamp(36px,4.5vw,58px);
+      color:#fff; margin-bottom:14px;
+    }
+    .s-sub {
+      font-size:15.5px; color:var(--gray-lt);
+      line-height:1.75; max-width:580px;
+    }
+
+    /* ══ ABOUT ═════════════════════════════════════════════════════ */
+    .about {
+      background:var(--carbon-2);
+      position:relative; overflow:hidden;
+    }
+    .about::after {
+      content:''; position:absolute;
+      right:-8%; top:-15%;
+      width:55%; height:130%;
+      background:radial-gradient(ellipse,rgba(232,0,29,.055) 0%,transparent 65%);
+      pointer-events:none;
+    }
+    .about-grid {
+      display:grid; grid-template-columns:1fr 1fr;
+      gap:80px; align-items:center; position:relative; z-index:1;
+    }
+    .about-visual { position:relative; }
+    .about-main {
+      width:100%; aspect-ratio:4/3;
+      object-fit:cover; border-radius:12px;
+      border:1px solid rgba(232,0,29,.18);
+      display:block;
+    }
+    .about-accent {
+      position:absolute; bottom:-22px; right:-22px;
+      width:42%; aspect-ratio:1;
+      object-fit:cover; border-radius:10px;
+      border:3px solid var(--carbon-2);
+      box-shadow:0 12px 48px rgba(0,0,0,.55);
+    }
+    .badges { display:flex; flex-wrap:wrap; gap:9px; margin-top:22px; }
+    .badge {
+      background:rgba(232,0,29,.09);
+      border:1px solid rgba(232,0,29,.22);
+      color:var(--red);
+      padding:7px 14px; border-radius:20px;
+      font-family:'Rajdhani',sans-serif;
+      font-weight:600; font-size:12.5px;
+    }
+
+    /* ══ SERVICIOS ═════════════════════════════════════════════════ */
+    .services { background:var(--carbon); }
+    .srv-grid {
+      display:grid; grid-template-columns:repeat(3,1fr);
+      gap:22px; margin-top:52px;
+    }
+    .srv-card {
+      background:linear-gradient(145deg,var(--carbon-3),var(--carbon-2));
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:16px; padding:34px 26px;
+      position:relative; overflow:hidden;
+      transition:transform .3s,border-color .3s,box-shadow .3s;
+    }
+    .srv-card:hover {
+      transform:translateY(-6px);
+      border-color:rgba(232,0,29,.28);
+      box-shadow:0 20px 64px rgba(0,0,0,.32),0 0 32px rgba(232,0,29,.06);
+    }
+    .srv-card::before {
+      content:''; position:absolute; top:0; left:0; right:0; height:2px;
+      background:linear-gradient(90deg,var(--red),transparent);
+      opacity:0; transition:opacity .3s;
+    }
+    .srv-card:hover::before { opacity:1; }
+    .srv-icon { font-size:38px; margin-bottom:18px; display:block; }
+    .srv-title {
+      font-family:'Rajdhani',sans-serif;
+      font-weight:700; font-size:20px;
+      color:#fff; margin-bottom:10px;
+    }
+    .srv-desc { font-size:13.5px; color:var(--gray); line-height:1.7; }
+
+    /* ══ GALLERY ═══════════════════════════════════════════════════ */
+    .gallery { background:var(--carbon-2); }
+    .gal-grid {
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:5px; border-radius:12px; overflow:hidden;
+      margin-top:52px;
+    }
+    .gal-item {
+      position:relative; aspect-ratio:1; overflow:hidden; cursor:pointer;
+    }
+    .gal-item:nth-child(1) { grid-column:span 2; grid-row:span 2; }
+    .gal-item img {
+      width:100%; height:100%; object-fit:cover; display:block;
+      transition:transform .45s ease;
+    }
+    .gal-item:hover img { transform:scale(1.09); }
+    .gal-overlay {
+      position:absolute; inset:0;
+      background:linear-gradient(to top,rgba(232,0,29,.65),transparent);
+      opacity:0; transition:opacity .3s;
+      display:flex; align-items:flex-end; padding:14px;
+    }
+    .gal-item:hover .gal-overlay { opacity:1; }
+    .gal-icon { font-size:22px; }
+
+    /* ══ METRICS ═══════════════════════════════════════════════════ */
+    .metrics {
+      background:linear-gradient(135deg,var(--carbon),#1c0000,var(--carbon));
+      position:relative; overflow:hidden;
+    }
+    .metrics::before {
+      content:''; position:absolute; inset:0;
+      background:repeating-linear-gradient(45deg,transparent,transparent 2px,rgba(255,255,255,.015) 2px,rgba(255,255,255,.015) 4px);
+    }
+    .metrics-inner { position:relative; z-index:1; }
+    .metrics-head { text-align:center; margin-bottom:52px; }
+    .metrics-head .s-label { justify-content:center; }
+    .metrics-head .s-label-line:last-child { display:block; }
+    .m-grid {
+      display:grid; grid-template-columns:repeat(3,1fr);
+      gap:2px;
+    }
+    .m-card {
+      text-align:center; padding:52px 24px;
+      background:rgba(255,255,255,.02);
+      border:1px solid rgba(255,255,255,.05);
+      transition:background .3s;
+    }
+    .m-card:hover { background:rgba(232,0,29,.05); }
+    .m-num {
+      font-family:'Bebas Neue',sans-serif;
+      font-size:72px; color:var(--red); line-height:1;
+      display:block;
+      text-shadow:0 0 50px rgba(232,0,29,.28);
+    }
+    .m-label {
+      font-family:'Rajdhani',sans-serif;
+      font-size:13px; color:var(--gray);
+      text-transform:uppercase; letter-spacing:2.5px;
+      margin-top:8px;
+    }
+
+    /* ══ CONTACT ═══════════════════════════════════════════════════ */
+    .contact { background:var(--carbon-2); }
+    .contact-grid {
+      display:grid; grid-template-columns:1fr 1fr;
+      gap:72px; align-items:start; margin-top:52px;
+    }
+    .c-item {
+      display:flex; align-items:center; gap:16px;
+      padding:18px 20px;
+      background:rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.07);
+      border-radius:12px; margin-bottom:14px;
+      text-decoration:none; color:inherit;
+      transition:border-color .2s,background .2s;
+    }
+    .c-item:hover { border-color:rgba(232,0,29,.28); background:rgba(232,0,29,.05); }
+    .c-icon {
+      width:46px; height:46px; flex-shrink:0;
+      background:rgba(232,0,29,.1);
+      border-radius:10px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:20px;
+    }
+    .c-text strong { display:block; font-size:14px; color:#fff; margin-bottom:2px; }
+    .c-text span { font-size:12.5px; color:var(--gray); }
+
+    .c-socials { display:flex; gap:10px; margin-top:24px; }
+    .c-social {
+      width:44px; height:44px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.1);
+      border-radius:10px;
+      display:flex; align-items:center; justify-content:center;
+      color:var(--gray-lt); text-decoration:none;
+      transition:all .2s;
+    }
+    .c-social:hover { background:rgba(232,0,29,.14); border-color:var(--red); color:var(--red); }
+    .c-social svg { width:19px; height:19px; }
+
+    .c-form { display:flex; flex-direction:column; gap:14px; }
+    .c-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .c-input, .c-textarea {
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.1);
+      border-radius:8px; padding:13px 15px;
+      color:#fff; font-family:'Inter',sans-serif; font-size:13.5px;
+      outline:none; width:100%;
+      transition:border-color .2s,background .2s;
+    }
+    .c-input:focus, .c-textarea:focus {
+      border-color:var(--red); background:rgba(232,0,29,.05);
+    }
+    .c-input::placeholder, .c-textarea::placeholder { color:var(--gray); }
+    .c-textarea { height:118px; resize:vertical; }
+    .c-submit {
+      background:var(--red); color:#fff; border:none;
+      padding:14px 28px; border-radius:8px;
+      font-family:'Rajdhani',sans-serif;
+      font-weight:700; font-size:14px;
+      letter-spacing:1.5px; text-transform:uppercase;
+      cursor:pointer; transition:background .2s,transform .2s;
+    }
+    .c-submit:hover { background:var(--red-dark); transform:translateY(-2px); }
+
+    /* ══ FOOTER ════════════════════════════════════════════════════ */
+    footer {
+      background:var(--carbon);
+      border-top:1px solid rgba(255,255,255,.06);
+      padding:36px 48px;
+    }
+    .footer-inner {
+      max-width:1240px; margin:0 auto;
+      display:flex; align-items:center;
+      justify-content:space-between; flex-wrap:wrap; gap:18px;
+    }
+    .footer-inner img { height:38px; mix-blend-mode:screen; }
+    .footer-links { display:flex; gap:22px; }
+    .footer-links a {
+      color:var(--gray); font-size:12.5px;
+      text-decoration:none; transition:color .2s;
+    }
+    .footer-links a:hover { color:var(--red); }
+    .footer-copy { font-size:11.5px; color:var(--gray); }
+
+    /* ══ REVEAL ANIMATIONS ═════════════════════════════════════════ */
+    .reveal {
+      opacity:0; transform:translateY(28px);
+      transition:opacity .75s ease, transform .75s ease;
+    }
+    .reveal.visible { opacity:1; transform:translateY(0); }
+    .d1 { transition-delay:.1s; }
+    .d2 { transition-delay:.2s; }
+    .d3 { transition-delay:.3s; }
+    .d4 { transition-delay:.4s; }
+
+    /* ══ RESPONSIVE ════════════════════════════════════════════════ */
+    @media(max-width:1080px){
+      .hero-inner { flex-direction:column; gap:44px; align-items:center; }
+      .ig-card { width:100%; max-width:390px; }
+      .hero-text { text-align:center; }
+      .eyebrow,.hero-ctas { justify-content:center; }
+      .hero-desc,.hero-stat-pill { margin-left:auto; margin-right:auto; }
+      .about-grid { grid-template-columns:1fr; gap:44px; }
+      .contact-grid { grid-template-columns:1fr; gap:44px; }
+    }
+    @media(max-width:768px){
+      section { padding:72px 24px; }
+      nav { padding:14px 24px; }
+      .nav-links,.nav-cta { display:none; }
+      .srv-grid { grid-template-columns:1fr; }
+      .gal-grid { grid-template-columns:repeat(3,1fr); }
+      .gal-item:nth-child(1) { grid-column:span 1; grid-row:span 1; }
+      .m-grid { grid-template-columns:1fr 1fr; }
+      footer { padding:28px 24px; }
+    }
+    @media(max-width:480px){
+      .gal-grid { grid-template-columns:repeat(2,1fr); }
+      .c-row { grid-template-columns:1fr; }
+      .hero-title { font-size:52px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════ NAV ═══════════════ -->
+<nav id="navbar">
+  <div class="nav-logo">
+    <img src="logo.jpg" alt="RSN Models">
+  </div>
+  <ul class="nav-links">
+    <li><a href="#sobre">Nosotros</a></li>
+    <li><a href="#servicios">Servicios</a></li>
+    <li><a href="#galeria">Galería</a></li>
+    <li><a href="#contacto">Contacto</a></li>
+  </ul>
+  <a href="https://www.instagram.com/rsn.models" target="_blank" class="nav-cta">Seguir en IG</a>
+</nav>
+
+<!-- ═══════════════ HERO ═══════════════ -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-inner">
+
+    <!-- Tarjeta Instagram -->
+    <div class="ig-card reveal">
+      <div class="ig-card-top">
+        <div class="profile-ring">
+          <img src="assets/instagram/profile.jpg" alt="RSN Models">
+        </div>
+        <div class="ig-name-wrap">
+          <div class="ig-name">
+            RSN Models
+            <div class="ig-badge">
+              <svg viewBox="0 0 24 24" fill="white"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></svg>
+            </div>
+          </div>
+          <a href="https://www.instagram.com/rsn.models" target="_blank" class="ig-handle">@rsn.models</a>
+        </div>
+      </div>
+
+      <div class="ig-stats">
+        <div class="ig-stat">
+          <span class="ig-stat-n">73</span>
+          <span class="ig-stat-l">Posts</span>
+        </div>
+        <div class="ig-stat">
+          <span class="ig-stat-n">2.384</span>
+          <span class="ig-stat-l">Seguidores</span>
+        </div>
+        <div class="ig-stat">
+          <span class="ig-stat-n">102</span>
+          <span class="ig-stat-l">Siguiendo</span>
+        </div>
+      </div>
+
+      <div class="ig-bio">
+        🏎️ De un fanático, para otro fanático.<br>
+        🚗 Recreaciones personalizadas de vehículos a escala
+      </div>
+
+      <div class="ig-actions">
+        <a href="#contacto" class="ig-btn ig-btn-fill">Pedir presupuesto</a>
+        <a href="#galeria"  class="ig-btn ig-btn-ghost">Ver trabajos</a>
+      </div>
+
+      <div class="ig-mini-grid">
+        <img src="assets/instagram/post-1.jpg"  alt="RSN Models">
+        <img src="assets/instagram/post-2.jpg"  alt="RSN Models">
+        <img src="assets/instagram/post-3.jpg"  alt="RSN Models">
+        <img src="assets/instagram/post-4.jpg"  alt="RSN Models">
+        <img src="assets/instagram/post-5.jpg"  alt="RSN Models">
+        <img src="assets/instagram/post-6.jpg"  alt="RSN Models">
+      </div>
+    </div>
+
+    <!-- Texto hero -->
+    <div class="hero-text">
+      <div class="eyebrow reveal d1">
+        <div class="eyebrow-line"></div>
+        <span>Vehículos a escala</span>
+      </div>
+      <h1 class="hero-title reveal d2">
+        Arte<br>en<br><em>miniatura</em>
+      </h1>
+      <p class="hero-desc reveal d3">
+        Recreamos tu vehículo favorito a escala con obsesión por el detalle. Desde un fanático hacia otro: cada pieza lleva horas de trabajo y toda la pasión del automovilismo.
+      </p>
+      <div class="hero-stat-pill reveal d3">
+        <div class="pill-num" data-target="2384">0</div>
+        <div class="pill-label">
+          <strong>Fanáticos nos siguen</strong>
+          Comunidad en Instagram
+        </div>
+      </div>
+      <div class="hero-ctas reveal d4">
+        <a href="#contacto" class="btn-red">Pedir mi recreación</a>
+        <a href="#galeria"  class="btn-ghost">Ver galería</a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════ SOBRE ═══════════════ -->
+<section class="about" id="sobre">
+  <div class="container">
+    <div class="about-grid">
+      <div class="about-visual reveal">
+        <img src="assets/instagram/post-3.jpg" alt="RSN Models trabajo" class="about-main">
+        <img src="assets/instagram/post-7.jpg" alt="RSN Models detalle" class="about-accent">
+      </div>
+      <div>
+        <div class="s-label reveal">
+          <div class="s-label-line"></div>
+          <span>Quiénes somos</span>
+        </div>
+        <h2 class="s-title reveal d1">De un fanático,<br>para otro<br>fanático</h2>
+        <p class="s-sub reveal d2">
+          En RSN Models no somos una fábrica. Somos apasionados del automovilismo que entienden exactamente lo que significa tener esa pieza que te representa, que te emociona, que te conecta con el vehículo de tu vida.
+        </p>
+        <p class="s-sub reveal d2" style="margin-top:14px;">
+          Cada recreación a escala lleva horas de trabajo, atención milimétrica al detalle y el mismo fuego que sentís vos cuando ves pasar el auto de tus sueños.
+        </p>
+        <div class="badges reveal d3">
+          <span class="badge">🏎️ Personalización total</span>
+          <span class="badge">🎨 Pinturas custom</span>
+          <span class="badge">🔧 Alta fidelidad</span>
+          <span class="badge">📦 Envíos a todo el país</span>
+          <span class="badge">❤️ Hecho con pasión</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ SERVICIOS ═══════════════ -->
+<section class="services" id="servicios">
+  <div class="container">
+    <div class="s-label reveal">
+      <div class="s-label-line"></div>
+      <span>Lo que hacemos</span>
+    </div>
+    <h2 class="s-title reveal d1">Nuestros servicios</h2>
+    <p class="s-sub reveal d2">Todo hecho a medida, con amor por el detalle y la personalización.</p>
+
+    <div class="srv-grid">
+      <div class="srv-card reveal d1">
+        <span class="srv-icon">🏎️</span>
+        <div class="srv-title">Recreación personalizada</div>
+        <p class="srv-desc">Tu vehículo favorito o el tuyo propio, recreado en escala con el máximo detalle. Colores, logos, matrícula — todo exacto como el original.</p>
+      </div>
+      <div class="srv-card reveal d2">
+        <span class="srv-icon">🎨</span>
+        <div class="srv-title">Pintura y acabado custom</div>
+        <p class="srv-desc">Liveries personalizados, degradados, efectos metálicos, mate o brillante. Si podés imaginarlo, nosotros lo pintamos.</p>
+      </div>
+      <div class="srv-card reveal d3">
+        <span class="srv-icon">🏆</span>
+        <div class="srv-title">Ediciones de colección</div>
+        <p class="srv-desc">Piezas únicas para coleccionistas verdaderos. Packaging premium y un nivel de detalle que convierte cada modelo en una obra de arte.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ GALERÍA ═══════════════ -->
+<section class="gallery" id="galeria">
+  <div class="container">
+    <div class="s-label reveal">
+      <div class="s-label-line"></div>
+      <span>Portfolio</span>
+    </div>
+    <h2 class="s-title reveal d1">Nuestros trabajos</h2>
+    <p class="s-sub reveal d2">Cada pieza, una historia. Cada detalle, una obsesión.</p>
+
+    <div class="gal-grid reveal d2">
+      <div class="gal-item"><img src="assets/instagram/post-1.jpg"  alt="RSN Models"><div class="gal-overlay"><span class="gal-icon">🔍</span></div></div>
+      <div class="gal-item"><img src="assets/instagram/post-2.jpg"  alt="RSN Models"><div class="gal-overlay"><span class="gal-icon">🔍</span></div></div>
+      <div class="gal-item"><img src="assets/instagram/post-4.jpg"  alt="RSN Models"><div class="gal-overlay"><span class="gal-icon">🔍</span></div></div>
+      <div class="gal-item"><img src="assets/instagram/post-5.jpg"  alt="RSN Models"><div class="gal-overlay"><span class="gal-icon">🔍</span></div></div>
+      <div class="gal-item"><img src="assets/instagram/post-6.jpg"  alt="RSN Models"><div class="gal-overlay"><span class="gal-icon">🔍</span></div></div>
+      <div class="gal-item"><img src="assets/instagram/post-8.jpg"  alt="RSN Models"><div class="gal-overlay"><span class="gal-icon">🔍</span></div></div>
+      <div class="gal-item"><img src="assets/instagram/post-9.jpg"  alt="RSN Models"><div class="gal-overlay"><span class="gal-icon">🔍</span></div></div>
+      <div class="gal-item"><img src="assets/instagram/post-10.jpg" alt="RSN Models"><div class="gal-overlay"><span class="gal-icon">🔍</span></div></div>
+      <div class="gal-item"><img src="assets/instagram/post-11.jpg" alt="RSN Models"><div class="gal-overlay"><span class="gal-icon">🔍</span></div></div>
+      <div class="gal-item"><img src="assets/instagram/post-12.jpg" alt="RSN Models"><div class="gal-overlay"><span class="gal-icon">🔍</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ MÉTRICAS ═══════════════ -->
+<section class="metrics">
+  <div class="container metrics-inner">
+    <div class="metrics-head">
+      <div class="s-label reveal" style="justify-content:center;">
+        <div class="s-label-line"></div>
+        <span>RSN en números</span>
+        <div class="s-label-line"></div>
+      </div>
+      <h2 class="s-title reveal d1" style="text-align:center;">La pasión en cifras</h2>
+    </div>
+    <div class="m-grid reveal d2">
+      <div class="m-card">
+        <span class="m-num" data-target="2384">0</span>
+        <div class="m-label">Seguidores en Instagram</div>
+      </div>
+      <div class="m-card">
+        <span class="m-num" data-target="73">0</span>
+        <div class="m-label">Publicaciones y trabajos</div>
+      </div>
+      <div class="m-card">
+        <span class="m-num" data-target="100">0</span>
+        <div class="m-label">% Pasión en cada pieza</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ CONTACTO ═══════════════ -->
+<section class="contact" id="contacto">
+  <div class="container">
+    <div class="s-label reveal">
+      <div class="s-label-line"></div>
+      <span>Hablemos</span>
+    </div>
+    <h2 class="s-title reveal d1">¿Querés tu<br>recreación?</h2>
+
+    <div class="contact-grid">
+      <div>
+        <p class="s-sub reveal" style="margin-bottom:28px;">
+          Contanos qué vehículo querés recrear. Cada encargo es único — lo hacemos juntos desde cero, a tu medida y con todo el detalle que se merece.
+        </p>
+
+        <a href="https://www.instagram.com/rsn.models" target="_blank" class="c-item reveal d1">
+          <div class="c-icon">📸</div>
+          <div class="c-text">
+            <strong>Instagram</strong>
+            <span>@rsn.models</span>
+          </div>
+        </a>
+        <a href="https://www.facebook.com/share/1EvXiB9pQi/" target="_blank" class="c-item reveal d2">
+          <div class="c-icon">👥</div>
+          <div class="c-text">
+            <strong>Facebook</strong>
+            <span>RSN Models</span>
+          </div>
+        </a>
+
+        <div class="c-socials reveal d3">
+          <a href="https://www.instagram.com/rsn.models" target="_blank" class="c-social" title="Instagram">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+          </a>
+          <a href="https://www.facebook.com/share/1EvXiB9pQi/" target="_blank" class="c-social" title="Facebook">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <form class="c-form reveal d2" onsubmit="sendForm(event)">
+        <div class="c-row">
+          <input type="text"  class="c-input"   placeholder="Tu nombre"  required>
+          <input type="email" class="c-input"   placeholder="Tu email"   required>
+        </div>
+        <input type="text"    class="c-input"   placeholder="¿Qué vehículo querés recrear?" required>
+        <textarea             class="c-textarea" placeholder="Contanos más: escala, colores, detalles especiales..."></textarea>
+        <button type="submit" class="c-submit">Enviar consulta →</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<footer>
+  <div class="footer-inner">
+    <img src="logo.jpg" alt="RSN Models">
+    <div class="footer-links">
+      <a href="#sobre">Nosotros</a>
+      <a href="#servicios">Servicios</a>
+      <a href="#galeria">Galería</a>
+      <a href="#contacto">Contacto</a>
+    </div>
+    <div class="footer-copy">© 2026 RSN Models — De un fanático, para otro fanático.</div>
+  </div>
+</footer>
+
+<script>
+  // Nav scroll effect
+  const nav = document.getElementById('navbar');
+  window.addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 50));
+
+  // Reveal on scroll
+  const revealObs = new IntersectionObserver(
+    entries => entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); }),
+    { threshold: 0.1, rootMargin:'0px 0px -55px 0px' }
+  );
+  document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+  // Counter animation
+  const counterObs = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting || entry.target.dataset.counted) return;
+      entry.target.dataset.counted = '1';
+      const target = parseInt(entry.target.dataset.target);
+      const dur = 1800, fps = 60, step = target / (dur / (1000/fps));
+      let cur = 0;
+      const t = setInterval(() => {
+        cur = Math.min(cur + step, target);
+        entry.target.textContent = Math.floor(cur).toLocaleString('es-AR');
+        if (cur >= target) clearInterval(t);
+      }, 1000/fps);
+    });
+  }, { threshold: 0.5 });
+  document.querySelectorAll('[data-target]').forEach(el => counterObs.observe(el));
+
+  // Form
+  function sendForm(e) {
+    e.preventDefault();
+    const btn = e.target.querySelector('.c-submit');
+    btn.textContent = '¡Mensaje enviado! Te contactamos pronto 🏎️';
+    btn.style.background = '#1a8c1a';
+    setTimeout(() => {
+      btn.textContent = 'Enviar consulta →';
+      btn.style.background = '';
+      e.target.reset();
+    }, 4000);
+  }
+
+  // Subtle parallax on hero glow
+  window.addEventListener('scroll', () => {
+    const g = document.querySelector('.hero-glow');
+    if (g) g.style.transform = `translateY(${scrollY * 0.18}px)`;
+  }, { passive: true });
+</script>
+
+</body>
+</html>

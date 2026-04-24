@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RSN Models — Recreaciones de Vehículos a Escala</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Barlow:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ── */
+:root {
+  --red:       #E8001D;
+  --red-d:     #b8001a;
+  --red-glow:  rgba(232,0,29,.35);
+  --c0:        #080808;
+  --c1:        #0e0e0e;
+  --c2:        #141414;
+  --c3:        #1c1c1c;
+  --white:     #f5f5f5;
+  --gray:      #666;
+  --gray-lt:   #aaa;
+  --font-disp: 'Barlow Condensed', sans-serif;
+  --font-body: 'Barlow', sans-serif;
+}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+
+body{
+  font-family:var(--font-body);
+  background:var(--c0);
+  color:var(--white);
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* ── CUSTOM CURSOR ── */
+#cursor{
+  position:fixed;width:10px;height:10px;
+  background:var(--red);border-radius:50%;
+  pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);
+  transition:width .2s,height .2s,opacity .2s;
+  mix-blend-mode:normal;
+}
+#cursor-ring{
+  position:fixed;width:38px;height:38px;
+  border:1.5px solid rgba(232,0,29,.5);
+  border-radius:50%;pointer-events:none;z-index:9998;
+  transform:translate(-50%,-50%);
+  transition:transform .08s,width .3s,height .3s,border-color .3s;
+}
+body:has(a:hover) #cursor,
+body:has(button:hover) #cursor{width:18px;height:18px;}
+body:has(a:hover) #cursor-ring,
+body:has(button:hover) #cursor-ring{width:54px;height:54px;border-color:var(--red);}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--c1);}
+::-webkit-scrollbar-thumb{background:var(--red);border-radius:2px;}
+
+/* ══════════════ NAV ══════════════ */
+nav{
+  position:fixed;top:0;width:100%;z-index:1000;
+  padding:0 48px;height:70px;
+  display:flex;align-items:center;justify-content:space-between;
+  transition:background .4s,backdrop-filter .4s,border .4s;
+}
+nav.scrolled{
+  background:rgba(8,8,8,.93);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(232,0,29,.18);
+}
+.nav-logo img{height:56px;object-fit:contain;mix-blend-mode:screen;}
+.nav-links{display:flex;gap:36px;list-style:none;}
+.nav-links a{
+  color:var(--gray-lt);text-decoration:none;
+  font-family:var(--font-disp);font-weight:700;
+  font-size:14px;letter-spacing:2px;text-transform:uppercase;
+  position:relative;transition:color .2s;
+}
+.nav-links a::after{
+  content:'';position:absolute;bottom:-3px;left:0;
+  width:0;height:2px;background:var(--red);
+  transition:width .3s;
+}
+.nav-links a:hover{color:#fff;}
+.nav-links a:hover::after{width:100%;}
+.nav-cta{
+  background:var(--red);color:#fff;
+  padding:10px 24px;
+  font-family:var(--font-disp);font-weight:800;
+  font-size:13px;letter-spacing:2px;text-transform:uppercase;
+  text-decoration:none;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  transition:background .2s,transform .2s,box-shadow .2s;
+}
+.nav-cta:hover{background:var(--red-d);transform:translateY(-1px);box-shadow:0 6px 24px rgba(232,0,29,.3);}
+
+/* hamburger */
+.nav-ham{
+  display:none;flex-direction:column;gap:5px;
+  background:none;border:none;cursor:none;padding:4px;
+}
+.nav-ham span{
+  display:block;width:24px;height:2px;
+  background:var(--white);transition:all .3s;
+}
+.nav-ham.open span:nth-child(1){transform:rotate(45deg) translate(5px,5px);}
+.nav-ham.open span:nth-child(2){opacity:0;}
+.nav-ham.open span:nth-child(3){transform:rotate(-45deg) translate(5px,-5px);}
+.mobile-menu{
+  display:none;position:fixed;top:70px;left:0;right:0;
+  background:rgba(8,8,8,.97);backdrop-filter:blur(20px);
+  padding:28px 32px;z-index:999;
+  border-bottom:1px solid rgba(232,0,29,.18);
+  transform:translateY(-10px);opacity:0;
+  transition:transform .3s,opacity .3s;
+}
+.mobile-menu.open{transform:translateY(0);opacity:1;}
+.mobile-menu a{
+  display:block;padding:14px 0;
+  font-family:var(--font-disp);font-weight:700;
+  font-size:20px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--white);text-decoration:none;
+  border-bottom:1px solid rgba(255,255,255,.07);
+  transition:color .2s,padding-left .2s;
+}
+.mobile-menu a:hover{color:var(--red);padding-left:8px;}
+.mobile-menu .m-cta{
+  display:block;margin-top:20px;
+  background:var(--red);color:#fff;
+  text-align:center;padding:14px;
+  font-family:var(--font-disp);font-weight:800;
+  font-size:14px;letter-spacing:2px;text-transform:uppercase;
+  text-decoration:none;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+}
+
+/* ══════════════ HERO ══════════════ */
+.hero{
+  position:relative;min-height:100vh;
+  display:flex;align-items:center;
+  overflow:hidden;
+}
+#hero-canvas{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  z-index:0;opacity:.7;
+}
+.hero-bg-grad{
+  position:absolute;inset:0;z-index:1;
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 50%,rgba(232,0,29,.11) 0%,transparent 70%),
+    radial-gradient(ellipse 50% 40% at 90% 80%,rgba(232,0,29,.06) 0%,transparent 60%);
+}
+.hero-inner{
+  position:relative;z-index:2;
+  width:100%;max-width:1300px;
+  margin:0 auto;padding:130px 48px 80px;
+  display:grid;grid-template-columns:1fr auto;
+  gap:64px;align-items:center;
+}
+.hero-eyebrow{
+  display:flex;align-items:center;gap:14px;margin-bottom:20px;
+  opacity:0;animation:fadeUp .8s .3s forwards;
+}
+.hero-eyebrow-line{width:44px;height:2px;background:var(--red);}
+.hero-eyebrow span{
+  font-family:var(--font-disp);font-weight:700;
+  font-size:13px;letter-spacing:4px;
+  text-transform:uppercase;color:var(--red);
+}
+.hero-title{
+  font-family:var(--font-disp);font-weight:900;font-style:italic;
+  font-size:clamp(68px,9vw,138px);
+  line-height:.88;
+  color:#fff;
+  margin-bottom:28px;
+  opacity:0;animation:fadeUp .9s .45s forwards;
+}
+.hero-title .line-red{
+  color:var(--red);
+  text-shadow:0 0 80px rgba(232,0,29,.4),0 0 160px rgba(232,0,29,.15);
+}
+.hero-title .line-outline{
+  -webkit-text-stroke:2px #fff;
+  color:transparent;
+}
+.hero-sub{
+  font-size:clamp(15px,1.6vw,18px);line-height:1.75;
+  color:var(--gray-lt);max-width:520px;
+  margin-bottom:38px;
+  opacity:0;animation:fadeUp .9s .6s forwards;
+}
+.hero-sub strong{color:#fff;}
+.hero-ctas{
+  display:flex;gap:14px;flex-wrap:wrap;
+  opacity:0;animation:fadeUp .9s .75s forwards;
+}
+.btn-primary{
+  background:var(--red);color:#fff;
+  padding:16px 36px;
+  font-family:var(--font-disp);font-weight:800;
+  font-size:15px;letter-spacing:2px;text-transform:uppercase;
+  text-decoration:none;
+  clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+  box-shadow:0 0 40px rgba(232,0,29,.3);
+  transition:all .3s;
+  position:relative;overflow:hidden;
+}
+.btn-primary::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);
+  transform:translateX(-100%);transition:transform .5s;
+}
+.btn-primary:hover::before{transform:translateX(100%);}
+.btn-primary:hover{background:var(--red-d);box-shadow:0 0 60px rgba(232,0,29,.5);transform:translateY(-2px);}
+.btn-secondary{
+  color:#fff;padding:16px 36px;
+  font-family:var(--font-disp);font-weight:800;
+  font-size:15px;letter-spacing:2px;text-transform:uppercase;
+  text-decoration:none;
+  border:2px solid rgba(255,255,255,.2);
+  clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+  transition:all .3s;
+}
+.btn-secondary:hover{border-color:var(--red);color:var(--red);transform:translateY(-2px);}
+
+/* Hero side card */
+.hero-card{
+  width:300px;flex-shrink:0;
+  background:linear-gradient(145deg,var(--c3),var(--c2));
+  border:1px solid rgba(232,0,29,.25);
+  border-radius:4px;
+  padding:28px 24px;
+  position:relative;overflow:hidden;
+  opacity:0;animation:fadeLeft .9s .9s forwards;
+  box-shadow:0 0 80px rgba(232,0,29,.08),0 32px 80px rgba(0,0,0,.6);
+}
+.hero-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--red),#ff6030,var(--red));
+  background-size:200% 100%;
+  animation:shimmer 2.5s linear infinite;
+}
+@keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+.hc-profile{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+.hc-ring{
+  width:60px;height:60px;border-radius:50%;
+  padding:2.5px;flex-shrink:0;
+  background:linear-gradient(45deg,var(--red),#ff6030,#ffb900,var(--red));
+  background-size:300% 300%;
+  animation:ringAnim 3s ease infinite;
+}
+@keyframes ringAnim{0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}}
+.hc-ring img{
+  width:100%;height:100%;border-radius:50%;
+  object-fit:cover;border:2px solid var(--c2);display:block;
+}
+.hc-name{
+  font-family:var(--font-disp);font-weight:800;
+  font-size:17px;color:#fff;display:block;margin-bottom:2px;
+}
+.hc-handle{font-size:12px;color:var(--gray);text-decoration:none;}
+.hc-stats{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:1px;background:rgba(255,255,255,.05);
+  border-radius:4px;overflow:hidden;margin-bottom:18px;
+}
+.hc-stat{
+  text-align:center;padding:12px 4px;
+  background:rgba(255,255,255,.02);
+}
+.hc-stat-n{
+  display:block;font-family:var(--font-disp);font-weight:800;
+  font-size:19px;color:#fff;
+}
+.hc-stat-l{font-size:9px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;}
+.hc-bio{
+  font-size:12px;line-height:1.6;color:var(--gray-lt);
+  padding:10px 12px;margin-bottom:16px;
+  background:rgba(255,255,255,.03);
+  border-left:2px solid var(--red);
+}
+.hc-btn{
+  display:block;width:100%;text-align:center;
+  background:var(--red);color:#fff;
+  padding:11px;
+  font-family:var(--font-disp);font-weight:800;
+  font-size:13px;letter-spacing:1.5px;text-transform:uppercase;
+  text-decoration:none;
+  clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+  transition:background .2s;margin-bottom:8px;
+}
+.hc-btn:hover{background:var(--red-d);}
+.hc-btn-ghost{
+  display:block;width:100%;text-align:center;
+  background:transparent;color:var(--gray-lt);
+  padding:11px;
+  font-family:var(--font-disp);font-weight:700;
+  font-size:13px;letter-spacing:1.5px;text-transform:uppercase;
+  text-decoration:none;border:1px solid rgba(255,255,255,.1);
+  clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+  transition:all .2s;
+}
+.hc-btn-ghost:hover{border-color:rgba(232,0,29,.4);color:#fff;}
+
+/* scroll indicator */
+.hero-scroll{
+  position:absolute;bottom:32px;left:50%;transform:translateX(-50%);
+  z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;
+  opacity:0;animation:fadeIn 1s 1.4s forwards;
+}
+.hero-scroll span{font-family:var(--font-disp);font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--gray);}
+.scroll-line{width:1px;height:44px;background:linear-gradient(to bottom,var(--red),transparent);animation:scrollPulse 1.8s ease-in-out infinite;}
+@keyframes scrollPulse{0%,100%{opacity:.4;transform:scaleY(.7);}50%{opacity:1;transform:scaleY(1);}}
+
+/* ══════════════ SECTIONS ══════════════ */
+section.sect{padding:110px 48px;}
+.container{max-width:1300px;margin:0 auto;}
+
+.sect-label{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.sect-label-line{width:36px;height:2px;background:var(--red);flex-shrink:0;}
+.sect-label span{
+  font-family:var(--font-disp);font-weight:700;
+  font-size:12px;letter-spacing:4px;
+  text-transform:uppercase;color:var(--red);
+}
+.sect-title{
+  font-family:var(--font-disp);font-weight:900;font-style:italic;
+  font-size:clamp(40px,5.5vw,72px);
+  color:#fff;line-height:.9;margin-bottom:16px;
+}
+.sect-sub{
+  font-size:16px;color:var(--gray-lt);
+  line-height:1.75;max-width:560px;
+}
+
+/* ══════════════ ABOUT ══════════════ */
+.about{background:var(--c1);}
+.about-inner{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:80px;align-items:center;
+}
+.about-img-wrap{position:relative;}
+.about-img-main{
+  width:100%;aspect-ratio:4/3;object-fit:cover;
+  border-radius:2px;display:block;
+  border:1px solid rgba(232,0,29,.15);
+}
+.about-img-accent{
+  position:absolute;bottom:-24px;right:-24px;
+  width:44%;aspect-ratio:1;object-fit:cover;
+  border-radius:2px;
+  border:4px solid var(--c1);
+  box-shadow:0 16px 56px rgba(0,0,0,.6);
+}
+.about-img-wrap::before{
+  content:'';position:absolute;
+  top:-12px;left:-12px;right:12px;bottom:12px;
+  border:1px solid rgba(232,0,29,.15);
+  border-radius:2px;z-index:-1;
+}
+.about-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px;}
+.tag{
+  border:1px solid rgba(232,0,29,.25);
+  color:var(--red);
+  padding:7px 16px;
+  font-family:var(--font-disp);font-weight:700;
+  font-size:13px;letter-spacing:1px;
+  clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+  background:rgba(232,0,29,.06);
+  transition:background .2s,color .2s;
+}
+.tag:hover{background:rgba(232,0,29,.12);color:#fff;}
+
+/* ══════════════ SERVICES ══════════════ */
+.services{background:var(--c0);position:relative;overflow:hidden;}
+.services::before{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(45deg,transparent,transparent 3px,rgba(255,255,255,.008) 3px,rgba(255,255,255,.008) 6px);
+}
+.srv-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:2px;margin-top:56px;position:relative;z-index:1;
+}
+.srv-card{
+  background:var(--c2);padding:44px 32px;
+  position:relative;overflow:hidden;
+  transition:background .3s;
+  cursor:none;
+}
+.srv-card::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:3px;
+  background:var(--red);transform:scaleX(0);transform-origin:left;
+  transition:transform .4s;
+}
+.srv-card:hover::after{transform:scaleX(1);}
+.srv-card:hover{background:var(--c3);}
+.srv-num{
+  font-family:var(--font-disp);font-weight:900;font-style:italic;
+  font-size:72px;color:rgba(232,0,29,.12);line-height:1;
+  position:absolute;top:20px;right:24px;
+  transition:color .3s;
+}
+.srv-card:hover .srv-num{color:rgba(232,0,29,.2);}
+.srv-icon-wrap{
+  width:56px;height:56px;
+  background:rgba(232,0,29,.1);
+  border:1px solid rgba(232,0,29,.2);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:22px;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  transition:background .3s;
+}
+.srv-card:hover .srv-icon-wrap{background:rgba(232,0,29,.18);}
+.srv-icon-wrap svg{width:26px;height:26px;stroke:var(--red);fill:none;stroke-width:1.5;}
+.srv-title{
+  font-family:var(--font-disp);font-weight:800;
+  font-size:24px;color:#fff;margin-bottom:12px;
+  letter-spacing:.5px;
+}
+.srv-desc{font-size:14px;color:var(--gray);line-height:1.75;}
+
+/* ══════════════ PROCESS ══════════════ */
+.process{
+  background:var(--c1);
+  position:relative;overflow:hidden;
+}
+.process::after{
+  content:'';position:absolute;
+  right:-10%;top:50%;transform:translateY(-50%);
+  width:50%;height:100%;
+  background:radial-gradient(ellipse,rgba(232,0,29,.05) 0%,transparent 65%);
+}
+.proc-steps{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:0;margin-top:56px;
+  position:relative;z-index:1;
+}
+.proc-steps::before{
+  content:'';position:absolute;
+  top:32px;left:calc(12.5% + 24px);right:calc(12.5% + 24px);
+  height:1px;
+  background:linear-gradient(90deg,var(--red),rgba(232,0,29,.3),var(--red));
+  z-index:0;
+}
+.proc-step{
+  text-align:center;padding:0 20px 40px;
+  position:relative;z-index:1;
+}
+.proc-dot{
+  width:64px;height:64px;
+  background:var(--c2);
+  border:2px solid rgba(232,0,29,.3);
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 22px;
+  font-family:var(--font-disp);font-weight:900;font-style:italic;
+  font-size:26px;color:var(--red);
+  position:relative;
+  transition:background .3s,border-color .3s,box-shadow .3s;
+}
+.proc-step:hover .proc-dot{
+  background:rgba(232,0,29,.12);
+  border-color:var(--red);
+  box-shadow:0 0 30px rgba(232,0,29,.3);
+}
+.proc-step-title{
+  font-family:var(--font-disp);font-weight:800;
+  font-size:18px;color:#fff;margin-bottom:8px;
+}
+.proc-step-desc{font-size:13px;color:var(--gray);line-height:1.65;}
+
+/* ══════════════ GALLERY ══════════════ */
+.gallery{background:var(--c0);}
+.gal-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:4px;margin-top:56px;
+}
+.gal-item{
+  position:relative;overflow:hidden;cursor:none;
+  aspect-ratio:1;
+}
+.gal-item:nth-child(1){grid-column:span 2;grid-row:span 2;}
+.gal-item img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .5s ease;
+}
+.gal-item:hover img{transform:scale(1.08);}
+.gal-over{
+  position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(8,8,8,.85) 0%,rgba(232,0,29,.2) 100%);
+  opacity:0;transition:opacity .3s;
+  display:flex;align-items:center;justify-content:center;
+}
+.gal-over svg{width:40px;height:40px;stroke:#fff;fill:none;stroke-width:1.5;transform:scale(.7);transition:transform .3s;}
+.gal-item:hover .gal-over{opacity:1;}
+.gal-item:hover .gal-over svg{transform:scale(1);}
+
+/* lightbox */
+#lightbox{
+  position:fixed;inset:0;z-index:9990;
+  background:rgba(0,0,0,.95);
+  display:none;align-items:center;justify-content:center;
+  padding:24px;
+}
+#lightbox.open{display:flex;}
+#lb-img{
+  max-width:90vw;max-height:88vh;
+  object-fit:contain;border-radius:2px;
+  box-shadow:0 0 100px rgba(0,0,0,.8);
+}
+#lb-close{
+  position:absolute;top:20px;right:24px;
+  background:none;border:none;
+  color:#fff;font-size:32px;cursor:none;
+  opacity:.7;transition:opacity .2s,transform .2s;
+  font-family:var(--font-disp);font-weight:300;line-height:1;
+}
+#lb-close:hover{opacity:1;transform:rotate(90deg);}
+#lb-prev,#lb-next{
+  position:absolute;top:50%;transform:translateY(-50%);
+  background:rgba(232,0,29,.15);border:1px solid rgba(232,0,29,.3);
+  color:#fff;font-size:28px;cursor:none;
+  padding:12px 16px;transition:background .2s;
+  font-family:var(--font-disp);font-weight:700;
+}
+#lb-prev{left:16px;}
+#lb-next{right:16px;}
+#lb-prev:hover,#lb-next:hover{background:rgba(232,0,29,.35);}
+
+/* ══════════════ METRICS ══════════════ */
+.metrics{
+  background:linear-gradient(135deg,var(--c0) 0%,#160000 50%,var(--c0) 100%);
+  position:relative;overflow:hidden;
+}
+.metrics::before{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(
+    -45deg,transparent,transparent 3px,
+    rgba(255,255,255,.012) 3px,rgba(255,255,255,.012) 6px
+  );
+}
+.met-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:2px;position:relative;z-index:1;
+}
+.met-card{
+  text-align:center;padding:64px 24px;
+  background:rgba(255,255,255,.02);
+  position:relative;overflow:hidden;
+  transition:background .3s;
+}
+.met-card:hover{background:rgba(232,0,29,.05);}
+.met-card::before{
+  content:'';position:absolute;inset:0;
+  border:1px solid rgba(255,255,255,.05);
+}
+.met-num{
+  font-family:var(--font-disp);font-weight:900;font-style:italic;
+  font-size:clamp(56px,6vw,88px);color:var(--red);line-height:1;
+  display:block;
+  text-shadow:0 0 60px rgba(232,0,29,.3);
+}
+.met-suffix{font-size:.55em;}
+.met-label{
+  font-family:var(--font-disp);font-weight:700;
+  font-size:13px;color:var(--gray);
+  text-transform:uppercase;letter-spacing:3px;margin-top:10px;
+}
+
+/* ══════════════ TESTIMONIALS ══════════════ */
+.testimonials{background:var(--c1);}
+.test-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:2px;margin-top:56px;
+}
+.test-card{
+  background:var(--c2);padding:36px 28px;
+  position:relative;overflow:hidden;
+  transition:transform .3s;
+}
+.test-card:hover{transform:translateY(-4px);}
+.test-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--red),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.test-card:hover::before{opacity:1;}
+.test-quote{
+  font-size:40px;color:rgba(232,0,29,.25);
+  font-family:Georgia,serif;line-height:1;
+  margin-bottom:14px;
+}
+.test-text{font-size:14px;color:var(--gray-lt);line-height:1.75;margin-bottom:22px;}
+.test-author{
+  font-family:var(--font-disp);font-weight:800;
+  font-size:16px;color:#fff;
+}
+.test-vehicle{font-size:12px;color:var(--red);margin-top:2px;font-family:var(--font-disp);font-weight:600;letter-spacing:1px;}
+.test-stars{color:var(--red);font-size:13px;margin-bottom:16px;}
+
+/* ══════════════ CONTACT ══════════════ */
+.contact{background:var(--c0);position:relative;overflow:hidden;}
+.contact::before{
+  content:'';position:absolute;
+  left:-10%;top:50%;transform:translateY(-50%);
+  width:40%;height:80%;
+  background:radial-gradient(ellipse,rgba(232,0,29,.06) 0%,transparent 65%);
+}
+.contact-inner{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:72px;align-items:start;margin-top:52px;
+  position:relative;z-index:1;
+}
+.c-touch-item{
+  display:flex;align-items:center;gap:18px;
+  padding:20px 22px;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.07);
+  margin-bottom:12px;
+  text-decoration:none;color:inherit;
+  transition:border-color .2s,background .2s,transform .2s;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+}
+.c-touch-item:hover{border-color:rgba(232,0,29,.3);background:rgba(232,0,29,.05);transform:translateX(6px);}
+.c-touch-icon{
+  width:48px;height:48px;flex-shrink:0;
+  background:rgba(232,0,29,.1);
+  border:1px solid rgba(232,0,29,.2);
+  display:flex;align-items:center;justify-content:center;
+}
+.c-touch-icon svg{width:22px;height:22px;fill:var(--red);}
+.c-touch-label strong{display:block;font-size:15px;color:#fff;font-family:var(--font-disp);font-weight:700;}
+.c-touch-label span{font-size:13px;color:var(--gray);}
+
+.c-form{display:flex;flex-direction:column;gap:12px;}
+.c-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.c-input,.c-textarea,.c-select{
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.09);
+  padding:15px 18px;
+  color:#fff;font-family:var(--font-body);font-size:14px;
+  outline:none;width:100%;
+  transition:border-color .2s,background .2s;
+  clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+}
+.c-input:focus,.c-textarea:focus,.c-select:focus{
+  border-color:var(--red);background:rgba(232,0,29,.04);
+}
+.c-input::placeholder,.c-textarea::placeholder{color:var(--gray);}
+.c-textarea{height:120px;resize:vertical;}
+.c-select option{background:var(--c2);}
+.c-submit{
+  background:var(--red);color:#fff;border:none;
+  padding:17px 32px;cursor:none;
+  font-family:var(--font-disp);font-weight:800;
+  font-size:15px;letter-spacing:2px;text-transform:uppercase;
+  clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+  box-shadow:0 0 40px rgba(232,0,29,.25);
+  transition:all .3s;
+  position:relative;overflow:hidden;
+}
+.c-submit::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),transparent);
+  transform:translateX(-100%);transition:transform .5s;
+}
+.c-submit:hover::before{transform:translateX(100%);}
+.c-submit:hover{background:var(--red-d);box-shadow:0 0 60px rgba(232,0,29,.4);transform:translateY(-2px);}
+
+/* ══════════════ FOOTER ══════════════ */
+footer{
+  background:var(--c1);
+  border-top:1px solid rgba(255,255,255,.05);
+  padding:40px 48px;
+}
+.footer-inner{
+  max-width:1300px;margin:0 auto;
+  display:flex;align-items:center;
+  justify-content:space-between;flex-wrap:wrap;gap:20px;
+}
+.footer-inner img{height:44px;mix-blend-mode:screen;}
+.footer-links{display:flex;gap:28px;}
+.footer-links a{
+  color:var(--gray);font-size:13px;
+  font-family:var(--font-disp);font-weight:600;
+  letter-spacing:1.5px;text-transform:uppercase;
+  text-decoration:none;transition:color .2s;
+}
+.footer-links a:hover{color:var(--red);}
+.footer-copy{
+  font-size:12px;color:var(--gray);
+  font-family:var(--font-disp);letter-spacing:1px;
+}
+.footer-social{display:flex;gap:10px;}
+.f-soc{
+  width:40px;height:40px;
+  border:1px solid rgba(255,255,255,.1);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--gray-lt);text-decoration:none;
+  transition:all .2s;
+  clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+}
+.f-soc:hover{background:rgba(232,0,29,.12);border-color:var(--red);color:var(--red);}
+.f-soc svg{width:17px;height:17px;fill:currentColor;}
+
+/* ══════════════ REVEAL ANIMATIONS ══════════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeLeft{from{opacity:0;transform:translateX(40px);}to{opacity:1;transform:translateX(0);}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+.reveal{opacity:0;transform:translateY(32px);transition:opacity .75s ease,transform .75s ease;}
+.reveal.vis{opacity:1;transform:translateY(0);}
+.reveal-left{opacity:0;transform:translateX(-32px);transition:opacity .75s ease,transform .75s ease;}
+.reveal-left.vis{opacity:1;transform:translateX(0);}
+.reveal-right{opacity:0;transform:translateX(32px);transition:opacity .75s ease,transform .75s ease;}
+.reveal-right.vis{opacity:1;transform:translateX(0);}
+.d1{transition-delay:.1s;}.d2{transition-delay:.2s;}.d3{transition-delay:.3s;}.d4{transition-delay:.4s;}.d5{transition-delay:.5s;}
+
+/* ══════════════ FLOATING CTA ══════════════ */
+.float-cta{
+  position:fixed;bottom:28px;right:28px;z-index:800;
+  background:var(--red);color:#fff;
+  padding:14px 22px;
+  font-family:var(--font-disp);font-weight:800;
+  font-size:13px;letter-spacing:2px;text-transform:uppercase;
+  text-decoration:none;
+  clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);
+  box-shadow:0 8px 40px rgba(232,0,29,.4);
+  opacity:0;transform:translateY(10px);
+  transition:opacity .4s,transform .4s,background .2s;
+}
+.float-cta.show{opacity:1;transform:translateY(0);}
+.float-cta:hover{background:var(--red-d);}
+
+/* ══════════════ RESPONSIVE ══════════════ */
+@media(max-width:1100px){
+  .hero-inner{grid-template-columns:1fr;gap:48px;padding-top:110px;}
+  .hero-card{width:100%;max-width:380px;}
+  .hero-text{order:-1;}
+  .about-inner{grid-template-columns:1fr;gap:48px;}
+  .srv-grid{grid-template-columns:1fr 1fr;}
+  .proc-steps{grid-template-columns:1fr 1fr;gap:32px;}
+  .proc-steps::before{display:none;}
+  .test-grid{grid-template-columns:1fr 1fr;}
+  .contact-inner{grid-template-columns:1fr;gap:44px;}
+}
+@media(max-width:900px){
+  .met-grid{grid-template-columns:1fr 1fr;}
+  .gal-grid{grid-template-columns:repeat(3,1fr);}
+  .gal-item:nth-child(1){grid-column:span 1;grid-row:span 1;}
+}
+@media(max-width:768px){
+  section.sect{padding:72px 24px;}
+  nav{padding:0 20px;}
+  .nav-links,.nav-cta{display:none;}
+  .nav-ham{display:flex;}
+  .hero-inner{padding:96px 24px 72px;}
+  .hero-title{font-size:clamp(56px,14vw,90px);}
+  .hero-ctas{justify-content:center;}
+  .hero-eyebrow,.hero-sub{text-align:center;}
+  .hero-sub{margin:0 auto 32px;}
+  .hero-card{margin:0 auto;}
+  .hero-scroll{display:none;}
+  .srv-grid{grid-template-columns:1fr;}
+  .proc-steps{grid-template-columns:1fr 1fr;}
+  .test-grid{grid-template-columns:1fr;}
+  .gal-grid{grid-template-columns:repeat(2,1fr);}
+  footer{padding:32px 24px;}
+  .footer-links{display:none;}
+  .float-cta{bottom:16px;right:16px;font-size:12px;padding:12px 18px;}
+}
+@media(max-width:480px){
+  .hero-title{font-size:clamp(50px,16vw,80px);}
+  .c-row{grid-template-columns:1fr;}
+  .met-grid{grid-template-columns:1fr;}
+  .gal-grid{grid-template-columns:repeat(2,1fr);}
+  .proc-steps{grid-template-columns:1fr;}
+}
+/* touch devices: no cursor */
+@media(hover:none){body{cursor:auto;}#cursor,#cursor-ring{display:none;}}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- ══════════════ NAV ══════════════ -->
+<nav id="navbar">
+  <div class="nav-logo">
+    <img src="logo.jpg" alt="RSN Models" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+    <span style="display:none;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-style:italic;font-size:28px;letter-spacing:1px;"><span style="color:#E8001D;">RSN</span> <span style="color:#fff;">Models</span></span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#sobre">Nosotros</a></li>
+    <li><a href="#servicios">Servicios</a></li>
+    <li><a href="#proceso">Proceso</a></li>
+    <li><a href="#galeria">Galería</a></li>
+    <li><a href="#contacto">Contacto</a></li>
+  </ul>
+  <a href="#contacto" class="nav-cta">Pedir presupuesto</a>
+  <button class="nav-ham" id="hamburger" aria-label="Menú">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#sobre" class="mob-link">Nosotros</a>
+  <a href="#servicios" class="mob-link">Servicios</a>
+  <a href="#proceso" class="mob-link">Proceso</a>
+  <a href="#galeria" class="mob-link">Galería</a>
+  <a href="#contacto" class="mob-link">Contacto</a>
+  <a href="#contacto" class="m-cta">Pedir presupuesto</a>
+</div>
+
+<!-- ══════════════ HERO ══════════════ -->
+<section class="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-bg-grad"></div>
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="hero-eyebrow">
+        <div class="hero-eyebrow-line"></div>
+        <span>Vehículos a escala · Uruguay</span>
+      </div>
+      <h1 class="hero-title">
+        <span class="line-red">TU AUTO,</span><br>
+        <span class="line-outline">EN TUS</span><br>
+        <span>MANOS.</span>
+      </h1>
+      <p class="hero-sub">
+        Recreamos tu vehículo favorito a escala con <strong>obsesión por el detalle.</strong> Cada pieza es única — hecha a mano, a tu medida, para que tengas eso que nadie más tiene.
+      </p>
+      <div class="hero-ctas">
+        <a href="#contacto" class="btn-primary">Quiero mi recreación</a>
+        <a href="#galeria" class="btn-secondary">Ver trabajos</a>
+      </div>
+    </div>
+    <div class="hero-card">
+      <div class="hc-profile">
+        <div class="hc-ring" style="display:flex;align-items:center;justify-content:center;">
+          <img src="logo.jpg" alt="RSN Models" onerror="this.style.display='none'">
+        </div>
+        <div>
+          <span class="hc-name">RSN Models</span>
+          <a href="https://www.instagram.com/rsn.models" target="_blank" class="hc-handle">@rsn.models</a>
+        </div>
+      </div>
+      <div class="hc-stats">
+        <div class="hc-stat">
+          <span class="hc-stat-n">73</span>
+          <span class="hc-stat-l">Posts</span>
+        </div>
+        <div class="hc-stat">
+          <span class="hc-stat-n">2.384</span>
+          <span class="hc-stat-l">Seguidores</span>
+        </div>
+        <div class="hc-stat">
+          <span class="hc-stat-n">★ 5.0</span>
+          <span class="hc-stat-l">Rating</span>
+        </div>
+      </div>
+      <div class="hc-bio">
+        "De un fanático, para otro fanático."<br>
+        Recreaciones personalizadas de vehículos a escala.
+      </div>
+      <a href="#contacto" class="hc-btn">Pedir presupuesto</a>
+      <a href="https://www.instagram.com/rsn.models" target="_blank" class="hc-btn-ghost">Ver Instagram</a>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ══════════════ ABOUT ══════════════ -->
+<section class="sect about" id="sobre">
+  <div class="container">
+    <div class="about-inner">
+      <div class="about-img-wrap reveal-left">
+        <img src="assets/post-11.jpg" alt="RSN Models — Ford Fiesta livery de carrera" class="about-img-main">
+        <img src="assets/post-12.jpg" alt="RSN Models — detalle" class="about-img-accent">
+      </div>
+      <div>
+        <div class="sect-label reveal">
+          <div class="sect-label-line"></div>
+          <span>Quiénes somos</span>
+        </div>
+        <h2 class="sect-title reveal d1">De un fanático,<br>para otro<br>fanático.</h2>
+        <p class="sect-sub reveal d2">
+          En RSN Models no somos una fábrica. Somos apasionados del automovilismo que entienden exactamente lo que significa tener esa pieza que te representa.
+        </p>
+        <p class="sect-sub reveal d2" style="margin-top:14px;">
+          Cada recreación lleva horas de trabajo, atención milimétrica y el mismo fuego que sentís cuando ves pasar el auto de tus sueños.
+        </p>
+        <div class="about-tags reveal d3">
+          <span class="tag">Personalización total</span>
+          <span class="tag">Pinturas custom</span>
+          <span class="tag">Alta fidelidad</span>
+          <span class="tag">Envíos a todo el país</span>
+          <span class="tag">Hecho a mano</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ SERVICES ══════════════ -->
+<section class="sect services" id="servicios">
+  <div class="container">
+    <div class="sect-label reveal">
+      <div class="sect-label-line"></div>
+      <span>Lo que hacemos</span>
+    </div>
+    <h2 class="sect-title reveal d1">Nuestros servicios</h2>
+    <p class="sect-sub reveal d2">Todo hecho a medida, con amor por el detalle.</p>
+
+    <div class="srv-grid">
+      <div class="srv-card reveal d1">
+        <div class="srv-num">01</div>
+        <div class="srv-icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M5 17H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3"/><rect x="9" y="11" width="14" height="10" rx="2"/><path d="M12 17h5"/></svg>
+        </div>
+        <div class="srv-title">Recreación Personalizada</div>
+        <p class="srv-desc">Tu vehículo favorito o el tuyo propio, recreado a escala con el máximo detalle. Colores, logos, matrícula — todo exacto como el original.</p>
+      </div>
+      <div class="srv-card reveal d2">
+        <div class="srv-num">02</div>
+        <div class="srv-icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>
+        </div>
+        <div class="srv-title">Pintura & Acabado Custom</div>
+        <p class="srv-desc">Liveries personalizados, degradados, efectos metálicos, mate o brillante. Si podés imaginarlo, nosotros lo pintamos.</p>
+      </div>
+      <div class="srv-card reveal d3">
+        <div class="srv-num">03</div>
+        <div class="srv-icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </div>
+        <div class="srv-title">Ediciones de Colección</div>
+        <p class="srv-desc">Piezas únicas para coleccionistas verdaderos. Packaging premium y un nivel de detalle que convierte cada modelo en una obra de arte.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ PROCESS ══════════════ -->
+<section class="sect process" id="proceso">
+  <div class="container">
+    <div style="text-align:center;">
+      <div class="sect-label reveal" style="justify-content:center;">
+        <div class="sect-label-line"></div>
+        <span>Cómo funciona</span>
+        <div class="sect-label-line"></div>
+      </div>
+      <h2 class="sect-title reveal d1" style="text-align:center;">Del sueño a tus manos</h2>
+    </div>
+    <div class="proc-steps">
+      <div class="proc-step reveal d1">
+        <div class="proc-dot">1</div>
+        <div class="proc-step-title">Contacto</div>
+        <p class="proc-step-desc">Nos contás qué vehículo querés recrear, escala, colores y cualquier detalle especial que tenga.</p>
+      </div>
+      <div class="proc-step reveal d2">
+        <div class="proc-dot">2</div>
+        <div class="proc-step-title">Presupuesto</div>
+        <p class="proc-step-desc">Te enviamos un presupuesto personalizado según el nivel de detalle y acabado que necesitás.</p>
+      </div>
+      <div class="proc-step reveal d3">
+        <div class="proc-dot">3</div>
+        <div class="proc-step-title">Producción</div>
+        <p class="proc-step-desc">Manos a la obra. Te enviamos fotos del proceso para que sigas cada etapa de tu recreación.</p>
+      </div>
+      <div class="proc-step reveal d4">
+        <div class="proc-dot">4</div>
+        <div class="proc-step-title">Entrega</div>
+        <p class="proc-step-desc">Tu modelo llega con packaging seguro a cualquier punto del país. Listo para coleccionar.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ GALLERY ══════════════ -->
+<section class="sect gallery" id="galeria">
+  <div class="container">
+    <div class="sect-label reveal">
+      <div class="sect-label-line"></div>
+      <span>Portfolio</span>
+    </div>
+    <h2 class="sect-title reveal d1">Nuestros trabajos</h2>
+    <p class="sect-sub reveal d2">Cada pieza, una historia. Cada detalle, una obsesión.</p>
+
+    <div class="gal-grid reveal d2">
+      <div class="gal-item" data-src="assets/post-11.jpg">
+        <img src="assets/post-11.jpg" alt="RSN Models — Ford Fiesta livery">
+        <div class="gal-over"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      </div>
+      <div class="gal-item" data-src="assets/post-5.jpg">
+        <img src="assets/post-5.jpg" alt="RSN Models — VW livery">
+        <div class="gal-over"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      </div>
+      <div class="gal-item" data-src="assets/post-7.jpg">
+        <img src="assets/post-7.jpg" alt="RSN Models — BMW E39">
+        <div class="gal-over"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      </div>
+      <div class="gal-item" data-src="assets/post-2.jpg">
+        <img src="assets/post-2.jpg" alt="RSN Models — Nissan Sentra">
+        <div class="gal-over"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      </div>
+      <div class="gal-item" data-src="assets/post-9.jpg">
+        <img src="assets/post-9.jpg" alt="RSN Models — VW Golf">
+        <div class="gal-over"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      </div>
+      <div class="gal-item" data-src="assets/post-4.jpg">
+        <img src="assets/post-4.jpg" alt="RSN Models — VW Gol">
+        <div class="gal-over"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      </div>
+      <div class="gal-item" data-src="assets/post-10.jpg">
+        <img src="assets/post-10.jpg" alt="RSN Models — Renault Megane">
+        <div class="gal-over"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      </div>
+      <div class="gal-item" data-src="assets/post-1.jpg">
+        <img src="assets/post-1.jpg" alt="RSN Models — Nissan Sentra azul">
+        <div class="gal-over"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      </div>
+      <div class="gal-item" data-src="assets/post-12.jpg">
+        <img src="assets/post-12.jpg" alt="RSN Models — auto naranja">
+        <div class="gal-over"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Lightbox -->
+<div id="lightbox">
+  <button id="lb-close">✕</button>
+  <button id="lb-prev">‹</button>
+  <img id="lb-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+  <button id="lb-next">›</button>
+</div>
+
+<!-- ══════════════ METRICS ══════════════ -->
+<section class="sect metrics">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:56px;">
+      <div class="sect-label reveal" style="justify-content:center;">
+        <div class="sect-label-line"></div>
+        <span>RSN en números</span>
+        <div class="sect-label-line"></div>
+      </div>
+      <h2 class="sect-title reveal d1" style="text-align:center;">La pasión en cifras</h2>
+    </div>
+    <div class="met-grid">
+      <div class="met-card reveal d1">
+        <span class="met-num" data-target="2384">0</span>
+        <div class="met-label">Seguidores en Instagram</div>
+      </div>
+      <div class="met-card reveal d2">
+        <span class="met-num" data-target="73">0</span>
+        <div class="met-label">Recreaciones entregadas</div>
+      </div>
+      <div class="met-card reveal d3">
+        <span class="met-num" data-target="100"><span class="met-suffix">%</span></span>
+        <div class="met-label">Pasión en cada pieza</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ TESTIMONIALS ══════════════ -->
+<section class="sect testimonials">
+  <div class="container">
+    <div class="sect-label reveal">
+      <div class="sect-label-line"></div>
+      <span>Lo que dicen</span>
+    </div>
+    <h2 class="sect-title reveal d1">Clientes que <span style="color:var(--red)">nos eligen</span></h2>
+
+    <div class="test-grid">
+      <div class="test-card reveal d1">
+        <div class="test-quote">"</div>
+        <div class="test-stars">★★★★★</div>
+        <p class="test-text">No podía creer el nivel de detalle. Recrearon mi Peugeot 205 con los mismos stickers y todo. Lo tengo en el escritorio y cada vez que lo veo me saca una sonrisa enorme.</p>
+        <div class="test-author">Martín G.</div>
+        <div class="test-vehicle">Peugeot 205 — Escala 1:18</div>
+      </div>
+      <div class="test-card reveal d2">
+        <div class="test-quote">"</div>
+        <div class="test-stars">★★★★★</div>
+        <p class="test-text">Le pedí la réplica del auto de mi viejo como regalo. Quedé sin palabras cuando lo vi. La pintura, la matrícula, cada cosa perfecta. Valió cada peso.</p>
+        <div class="test-author">Carolina V.</div>
+        <div class="test-vehicle">Ford Falcon — Escala 1:24</div>
+      </div>
+      <div class="test-card reveal d3">
+        <div class="test-quote">"</div>
+        <div class="test-stars">★★★★★</div>
+        <p class="test-text">Super atento en todo el proceso, me mandaron fotos de cada paso. Llegó perfecto embalado. Ya tengo tres en mi colección y no voy a parar.</p>
+        <div class="test-author">Lucas R.</div>
+        <div class="test-vehicle">Toyota GR86 — Escala 1:18</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ CONTACT ══════════════ -->
+<section class="sect contact" id="contacto">
+  <div class="container">
+    <div class="sect-label reveal">
+      <div class="sect-label-line"></div>
+      <span>Hablemos</span>
+    </div>
+    <h2 class="sect-title reveal d1">¿Querés tu<br><span style="color:var(--red)">recreación?</span></h2>
+
+    <div class="contact-inner">
+      <div>
+        <p class="sect-sub reveal" style="margin-bottom:32px;">
+          Contanos qué vehículo querés recrear. Cada encargo es único — lo hacemos juntos desde cero, a tu medida.
+        </p>
+        <a href="https://www.instagram.com/rsn.models" target="_blank" class="c-touch-item reveal d1">
+          <div class="c-touch-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+          </div>
+          <div class="c-touch-label">
+            <strong>Instagram</strong>
+            <span>@rsn.models</span>
+          </div>
+        </a>
+        <a href="https://www.facebook.com/share/1EvXiB9pQi/" target="_blank" class="c-touch-item reveal d2">
+          <div class="c-touch-icon">
+            <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+          </div>
+          <div class="c-touch-label">
+            <strong>Facebook</strong>
+            <span>RSN Models</span>
+          </div>
+        </a>
+      </div>
+
+      <form class="c-form reveal d2" onsubmit="sendForm(event)">
+        <div class="c-row">
+          <input type="text" class="c-input" placeholder="Tu nombre" required>
+          <input type="email" class="c-input" placeholder="Tu email" required>
+        </div>
+        <input type="text" class="c-input" placeholder="¿Qué vehículo querés recrear?" required>
+        <select class="c-select c-input">
+          <option value="">Escala deseada (opcional)</option>
+          <option>1:18</option>
+          <option>1:24</option>
+          <option>1:43</option>
+          <option>1:64</option>
+          <option>Otra / No sé</option>
+        </select>
+        <textarea class="c-textarea" placeholder="Contanos más: colores, detalles especiales, para qué lo querés..."></textarea>
+        <button type="submit" class="c-submit">Enviar consulta →</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer>
+  <div class="footer-inner">
+    <img src="logo.jpg" alt="RSN Models" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+    <span style="display:none;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-style:italic;font-size:26px;"><span style="color:#E8001D;">RSN</span> <span style="color:#fff;">Models</span></span>
+    <div class="footer-links">
+      <a href="#sobre">Nosotros</a>
+      <a href="#servicios">Servicios</a>
+      <a href="#galeria">Galería</a>
+      <a href="#contacto">Contacto</a>
+    </div>
+    <div class="footer-social">
+      <a href="https://www.instagram.com/rsn.models" target="_blank" class="f-soc" title="Instagram">
+        <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+      </a>
+      <a href="https://www.facebook.com/share/1EvXiB9pQi/" target="_blank" class="f-soc" title="Facebook">
+        <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+      </a>
+    </div>
+    <div class="footer-copy">© 2026 RSN Models — De un fanático, para otro fanático.</div>
+  </div>
+</footer>
+
+<!-- Floating CTA -->
+<a href="#contacto" class="float-cta" id="floatCta">Pedir recreación →</a>
+
+<script>
+/* ── CURSOR ── */
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function animRing(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing);})();
+
+/* ── HERO CANVAS (speed lines + particles) ── */
+(function(){
+  const canvas = document.getElementById('hero-canvas');
+  const ctx = canvas.getContext('2d');
+  let W,H,lines=[];
+
+  function resize(){
+    W=canvas.width=canvas.offsetWidth;
+    H=canvas.height=canvas.offsetHeight;
+  }
+  resize();
+  window.addEventListener('resize',resize);
+
+  function mkLine(){
+    return{
+      x:Math.random()*W,
+      y:Math.random()*H,
+      len:Math.random()*180+60,
+      speed:Math.random()*3+1.5,
+      alpha:Math.random()*.18+.03,
+      w:Math.random()*.8+.2,
+    };
+  }
+  for(let i=0;i<55;i++) lines.push(mkLine());
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    lines.forEach(l=>{
+      ctx.save();
+      ctx.globalAlpha=l.alpha;
+      const grad=ctx.createLinearGradient(l.x,l.y,l.x-l.len,l.y);
+      grad.addColorStop(0,'rgba(232,0,29,0.8)');
+      grad.addColorStop(1,'transparent');
+      ctx.strokeStyle=grad;
+      ctx.lineWidth=l.w;
+      ctx.beginPath();
+      ctx.moveTo(l.x,l.y);
+      ctx.lineTo(l.x-l.len,l.y);
+      ctx.stroke();
+      ctx.restore();
+      l.x+=l.speed;
+      if(l.x-l.len>W) l.x=-10;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── NAV SCROLL ── */
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll',()=>{
+  navbar.classList.toggle('scrolled',scrollY>60);
+});
+
+/* ── HAMBURGER ── */
+const ham = document.getElementById('hamburger');
+const mob = document.getElementById('mobileMenu');
+ham.addEventListener('click',()=>{
+  ham.classList.toggle('open');
+  mob.classList.toggle('open');
+});
+document.querySelectorAll('.mob-link,.m-cta').forEach(a=>{
+  a.addEventListener('click',()=>{ham.classList.remove('open');mob.classList.remove('open');});
+});
+
+/* ── REVEAL ON SCROLL ── */
+const revObs = new IntersectionObserver(
+  entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('vis');}),
+  {threshold:.08,rootMargin:'0px 0px -40px 0px'}
+);
+document.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(el=>revObs.observe(el));
+
+/* ── COUNTER ANIMATION ── */
+const cntObs = new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+    if(!entry.isIntersecting||entry.target.dataset.counted)return;
+    entry.target.dataset.counted='1';
+    const target=parseInt(entry.target.dataset.target)||0;
+    const suffix=entry.target.querySelector('.met-suffix');
+    const suffText=suffix?suffix.outerHTML:'';
+    const dur=2000,fps=60,step=target/(dur/(1000/fps));
+    let cur=0;
+    const t=setInterval(()=>{
+      cur=Math.min(cur+step,target);
+      entry.target.innerHTML=Math.floor(cur).toLocaleString('es-AR')+suffText;
+      if(cur>=target){clearInterval(t);entry.target.innerHTML=target.toLocaleString('es-AR')+suffText;}
+    },1000/fps);
+  });
+},{threshold:.5});
+document.querySelectorAll('[data-target]').forEach(el=>cntObs.observe(el));
+
+/* ── GALLERY LIGHTBOX ── */
+const galItems = document.querySelectorAll('.gal-item');
+const lb = document.getElementById('lightbox');
+const lbImg = document.getElementById('lb-img');
+let lbIdx=0;
+const srcs=[...galItems].map(i=>i.dataset.src||'');
+
+galItems.forEach((item,i)=>{
+  item.addEventListener('click',()=>{
+    lbIdx=i;
+    // try real src, fallback to placeholder
+    lbImg.src=srcs[i]||'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="%231a1a1a"/><text x="50%" y="50%" text-anchor="middle" fill="%23333" font-size="20" font-family="sans-serif">Sin imagen</text></svg>';
+    lb.classList.add('open');
+    document.body.style.overflow='hidden';
+  });
+});
+document.getElementById('lb-close').addEventListener('click',closeLB);
+document.getElementById('lb-prev').addEventListener('click',()=>navLB(-1));
+document.getElementById('lb-next').addEventListener('click',()=>navLB(1));
+lb.addEventListener('click',e=>{if(e.target===lb)closeLB();});
+document.addEventListener('keydown',e=>{
+  if(lb.classList.contains('open')){
+    if(e.key==='Escape')closeLB();
+    if(e.key==='ArrowLeft')navLB(-1);
+    if(e.key==='ArrowRight')navLB(1);
+  }
+});
+function closeLB(){lb.classList.remove('open');document.body.style.overflow='';}
+function navLB(dir){
+  lbIdx=(lbIdx+dir+srcs.length)%srcs.length;
+  lbImg.style.opacity='0';
+  setTimeout(()=>{
+    lbImg.src=srcs[lbIdx]||lbImg.src;
+    lbImg.style.opacity='1';
+  },150);
+  lbImg.style.transition='opacity .15s';
+}
+
+/* ── FLOATING CTA ── */
+const floatCta = document.getElementById('floatCta');
+window.addEventListener('scroll',()=>{
+  floatCta.classList.toggle('show',scrollY>600);
+},{passive:true});
+
+/* ── FORM ── */
+function sendForm(e){
+  e.preventDefault();
+  const btn=e.target.querySelector('.c-submit');
+  btn.textContent='¡Consulta enviada! Te contactamos pronto.';
+  btn.style.background='#1a7a1a';
+  setTimeout(()=>{
+    btn.textContent='Enviar consulta →';
+    btn.style.background='';
+    e.target.reset();
+  },4000);
+}
+
+/* ── 3D TILT on cards ── */
+document.querySelectorAll('.srv-card,.met-card,.test-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const x=e.clientX-r.left,y=e.clientY-r.top;
+    const cx=r.width/2,cy=r.height/2;
+    const rx=(y-cy)/cy*5,ry=(cx-x)/cx*5;
+    card.style.transform=`perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+  });
+  card.addEventListener('mouseleave',()=>{
+    card.style.transform='';
+  });
+});
+
+/* ── PARALLAX GLOW on scroll ── */
+window.addEventListener('scroll',()=>{
+  const bg=document.querySelector('.hero-bg-grad');
+  if(bg) bg.style.transform=`translateY(${scrollY*.15}px)`;
+},{passive:true});
+</script>
+</body>
+</html>
